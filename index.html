@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Stats Card Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .theme-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .theme-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .theme-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .theme-btn:hover {
+            border-color: #667eea;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .output {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .output.show {
+            display: block;
+        }
+
+        .card-preview {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .card-preview img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .markdown-code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .copy-btn:hover {
+            background: #5568d3;
+        }
+
+        .copy-btn.copied {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⭐ GitHub Stats Card</h1>
+        <p class="subtitle">Generate beautiful stats cards for your GitHub README</p>
+
+        <div class="input-group">
+            <label for="username">GitHub Username</label>
+            <input type="text" id="username" placeholder="e.g., omairqazi29">
+        </div>
+
+        <div class="input-group">
+            <label>Theme</label>
+            <div class="theme-selector">
+                <button class="theme-btn active" data-theme="default">Default</button>
+                <button class="theme-btn" data-theme="dark">Dark</button>
+                <button class="theme-btn" data-theme="radical">Radical</button>
+                <button class="theme-btn" data-theme="merko">Merko</button>
+                <button class="theme-btn" data-theme="gruvbox">Gruvbox</button>
+                <button class="theme-btn" data-theme="tokyonight">Tokyo Night</button>
+            </div>
+        </div>
+
+        <button class="generate-btn" onclick="generateCard()">Generate Stats Card</button>
+
+        <div class="output" id="output">
+            <div class="card-preview" id="preview"></div>
+            <div class="markdown-code">
+                <button class="copy-btn" onclick="copyToClipboard()">Copy</button>
+                <code id="markdown"></code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedTheme = 'default';
+
+        // Theme selection
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedTheme = this.dataset.theme;
+            });
+        });
+
+        function generateCard() {
+            const username = document.getElementById('username').value.trim();
+
+            if (!username) {
+                alert('Please enter a GitHub username');
+                return;
+            }
+
+            const url = `https://github-readme-stats.vercel.app/api?username=${username}&theme=${selectedTheme}&show_icons=true`;
+            const markdown = `![GitHub Stats](${url})`;
+
+            document.getElementById('preview').innerHTML = `<img src="${url}" alt="GitHub Stats">`;
+            document.getElementById('markdown').textContent = markdown;
+            document.getElementById('output').classList.add('show');
+        }
+
+        function copyToClipboard() {
+            const markdown = document.getElementById('markdown').textContent;
+            navigator.clipboard.writeText(markdown).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Enter key support
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateCard();
+            }
+        });
+    </script>
+</body>
+</html>
